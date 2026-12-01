@@ -1,0 +1,14 @@
+{
+  "updated": "2026-12-01 17:30",
+  "usd": {
+    "cbu": 12029.22,
+    "buy": [["Universal bank", 12015], ["O'zbekiston Milliy banki", 12010], ["Asaka bank", 12010]],
+    "sell": [["Asia Alliance Bank", 12030], ["Octobank", 12030], ["Anor bank", 12040]],
+    "source": "goldenpages.uz"
+  },
+  "deposits": {
+    "updated": "2026-08-20",
+    "items": [["Tayanchbank", 23, "100 ming", "24 oy"], ["AVO Bank", 20.5, "1 ming", "12 oy"], ["Hayot Bank", 20, "1 mln", "13 oy"]],
+    "source": "spot.uz"
+  }
+}

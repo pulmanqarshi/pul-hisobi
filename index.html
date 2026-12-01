@@ -353,7 +353,7 @@ function askNumber(title,initial,cb){
 
 /* ---------- ko'rinishlar ---------- */
 function header(list,mode){
-  if(mode==="title")return h("div",{class:"head slim"},h("div",{class:"t big",style:"text-transform:none"},"Sozlama"));
+  if(mode==="title")return h("div",{class:"head slim"},h("div",{class:"t big",style:"text-transform:none"},view==="bank"?"Banklar":"Sozlama"));
   const s=sums(list);
   const all=sums(S.tx);
   const bal=s.i-s.o;
@@ -465,11 +465,35 @@ function viewMore(){
     h("div",{style:"height:8px"}),ta,
     h("div",{class:"h2",style:"margin-top:18px"},"Tiklash"),rest,bR,
     h("div",{style:"height:20px"}),bW,
-    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v6")];
+    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v7")];
 }
 
+
+let BR=null,BRerr=false;
+function loadRates(){
+  fetch("rates.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{BR=j;BRerr=false;if(view==="bank")render()}).catch(()=>{BRerr=true;if(view==="bank")render()});
+}
+function ageDays(s){const d=new Date(s.replace(" ","T"));return isNaN(d)?0:Math.floor((Date.now()-d)/864e5)}
+function bankRow(i,name,val,sub,cls){
+  return h("div",{class:"row"},h("div",{class:"ic "+cls,style:"font-weight:700;font-size:16px"},String(i+1)),h("div",{class:"rt"},h("b",null,name),sub?h("span",null,sub):null),h("div",{class:"am "+cls},val));
+}
+function viewBank(){
+  if(!BR){return [h("div",{class:"empty"},h("div",{class:"big"},"🏦"),BRerr?"Ma'lumot yuklanmadi. Internetni tekshiring.":"Yuklanmoqda…")]}
+  const u=BR.usd,dp=BR.deposits,out=[];
+  const old=ageDays(BR.updated);
+  out.push(h("div",{class:"note"},"Yangilangan: "+BR.updated+(old>=3?" ⚠️ ma'lumot eskirgan bo'lishi mumkin":"")));
+  out.push(h("div",{class:"blk"},h("small",{style:"color:var(--mute)"},"Markaziy bank kursi"),h("div",{style:"font-size:24px;font-weight:700"},"1 $ = "+fmt(u.cbu)+" so'm")));
+  out.push(h("div",{class:"h2"},"💵 Dollar sotsangiz — bank eng qimmat sotib oladi"));
+  u.buy.forEach((b,i)=>out.push(bankRow(i,b[0],fmt(b[1]),"",  "in")));
+  out.push(h("div",{class:"h2",style:"margin-top:16px"},"💵 Dollar olsangiz — bank eng arzon sotadi"));
+  u.sell.forEach((b,i)=>out.push(bankRow(i,b[0],fmt(b[1]),"","out")));
+  out.push(h("div",{class:"h2",style:"margin-top:16px"},"💰 Eng yuqori so'm omonat foizi"));
+  dp.items.forEach((b,i)=>out.push(bankRow(i,b[0],b[1]+"%","Eng kam "+b[2]+" so'm · "+b[3],"in")));
+  out.push(h("div",{class:"note"},"Omonat ma'lumoti: "+dp.updated+" holatiga ("+dp.source+"). Kurslar: "+u.source+". Bankka borishdan oldin aniqlab oling."));
+  return out;
+}
 function nav(){
-  const tabs=[["ops","🧾","Yozuvlar"],["cats","📊","Kategoriya"],["bud","🎯","Limit"],["more","⚙️","Sozlama"]];
+  const tabs=[["ops","🧾","Yozuvlar"],["cats","📊","Kategoriya"],["bud","🎯","Limit"],["bank","🏦","Banklar"],["more","⚙️","Sozlama"]];
   return h("div",{class:"nav"},h("div",null,tabs.map(t=>h("button",{class:view===t[0]?"on":"",onclick:()=>{view=t[0];render();window.scrollTo(0,0)}},h("span",null,t[1]),t[2]))));
 }
 
@@ -479,8 +503,9 @@ function render(){
   if(view==="ops")body=viewOps(list);
   else if(view==="cats")body=viewCats(list);
   else if(view==="bud")body=viewBudget(list);
+  else if(view==="bank")body=viewBank();
   else body=viewMore();
-  const mode=view==="more"?"title":(view==="bud"?"nav":"full");
+  const mode=(view==="more"||view==="bank")?"title":(view==="bud"?"nav":"full");
   const nodes=[header(list,mode),h("div",{class:"main"},body),nav()];
   if(view==="ops"||view==="cats")nodes.push(h("button",{class:"fab",onclick:()=>openTx(null),"aria-label":"Yangi yozuv qo'shish"},"+"));
   document.getElementById("app").replaceChildren(...nodes);
