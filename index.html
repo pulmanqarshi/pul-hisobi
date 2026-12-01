@@ -94,6 +94,106 @@ let view="ops";
 const _n=new Date();
 let ym={y:_n.getFullYear(),m:_n.getMonth()+1};
 
+/* ---------- GitHub'ga saqlash ---------- */
+const GHK="pulhisobi_gh_v1";
+let GH={token:"",repo:"",last:"",err:"",auto:true,privOk:false,isPublic:false};
+let syncTimer=null,syncBusy=false;
+function ghLoad(){
+  try{const r=localStorage.getItem(GHK);if(r)GH=Object.assign(GH,JSON.parse(r))}catch(e){}
+  GH.privOk=false;
+}
+function ghSave(){try{localStorage.setItem(GHK,JSON.stringify(GH))}catch(e){}}
+function b64(s){return btoa(unescape(encodeURIComponent(s)))}
+function unb64(s){return decodeURIComponent(escape(atob(s.replace(/\s/g,""))))}
+function ghHeaders(){return {"Authorization":"Bearer "+GH.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}}
+function ghUrl(){return "https://api.github.com/repos/"+GH.repo+"/contents/data.json"}
+async function ghCheckPrivate(){
+  if(GH.privOk)return;
+  const r=await fetch("https://api.github.com/repos/"+GH.repo,{headers:ghHeaders()});
+  if(r.status===401)throw new Error("Token noto'g'ri yoki muddati tugagan");
+  if(!r.ok)throw new Error("Repo topilmadi yoki tokenda ruxsat yo'q ("+r.status+")");
+  const j=await r.json();
+  GH.isPublic=!j.private;
+  GH.privOk=true;
+}
+function scheduleSync(){
+  if(!(GH.token&&GH.repo&&GH.auto))return;
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(function(){ghPush(true)},3000);
+}
+async function ghPush(silent){
+  if(!GH.token||!GH.repo){if(!silent)toast("Avval GitHub'ni ulang");return false}
+  if(syncBusy){scheduleSync();return false}
+  syncBusy=true;
+  try{
+    await ghCheckPrivate();
+    let sha;
+    const g=await fetch(ghUrl()+"?t="+Date.now(),{headers:ghHeaders()});
+    if(g.status===200){sha=(await g.json()).sha}
+    else if(g.status!==404){throw new Error(g.status===401?"Token noto'g'ri yoki muddati tugagan":"Xato "+g.status)}
+    const body={message:"Pul hisobi zaxira "+new Date().toISOString(),content:b64(JSON.stringify(S))};
+    if(sha)body.sha=sha;
+    const p=await fetch(ghUrl(),{method:"PUT",headers:ghHeaders(),body:JSON.stringify(body)});
+    if(!p.ok)throw new Error(p.status===401?"Token noto'g'ri yoki muddati tugagan":(p.status===403||p.status===404?"Tokenda Contents (Read and write) ruxsati yo'q":"Xato "+p.status));
+    GH.last=new Date().toISOString();GH.err="";ghSave();
+    if(!silent)toast("GitHub'ga saqlandi ✓");
+    return true;
+  }catch(e){
+    GH.err=String(e&&e.message||e);ghSave();
+    toast("GitHub'ga saqlanmadi: "+GH.err);
+    return false;
+  }finally{syncBusy=false}
+}
+async function ghPull(){
+  const g=await fetch(ghUrl()+"?t="+Date.now(),{headers:ghHeaders()});
+  if(g.status===404)throw new Error("GitHub'da hali zaxira yo'q");
+  if(!g.ok)throw new Error("Xato "+g.status);
+  const j=await g.json();
+  const o=JSON.parse(unb64(j.content));
+  if(!o||!Array.isArray(o.tx))throw new Error("Fayl noto'g'ri");
+  return o;
+}
+function ghSection(){
+  const repoI=h("input",{class:"inp",type:"text",placeholder:"login/repo (masalan pulmanqarshi/pul-hisobi-data)",autocomplete:"off",autocapitalize:"off",spellcheck:"false"});
+  repoI.value=GH.repo||"";
+  const tokI=h("input",{class:"inp",type:"password",placeholder:GH.token?"Token saqlangan. Yangisini yozsangiz almashadi":"Token (github_pat_...)",autocomplete:"off"});
+  const linked=!!(GH.token&&GH.repo);
+  let status="Ulanmagan.";
+  if(linked){
+    status=(GH.last?"Oxirgi saqlash: "+new Date(GH.last).toLocaleString():"Hali saqlanmagan.")+(GH.err?" Xato: "+GH.err:"")+(GH.isPublic?" Repo OCHIQ (public).":"");
+  }
+  let askP=false;
+  const bGo=h("button",{class:"btn",onclick:async function(){
+    const r=repoI.value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(r)){toast("Repo nomi noto'g'ri. Misol: pulmanqarshi/pul-hisobi-data");return}
+    const t=tokI.value.trim();
+    if(!t&&!GH.token){toast("Tokenni kiriting");return}
+    GH.repo=r;if(t)GH.token=t;GH.privOk=false;ghSave();
+    bGo.textContent="Saqlanyapti...";
+    await ghPush(false);
+    render();
+  }},"Ulash va hozir saqlash");
+  const bPull=h("button",{class:"btn sec",onclick:async function(){
+    if(!linked){toast("Avval GitHub'ni ulang");return}
+    if(!askP){askP=true;bPull.textContent="Telefondagilar o'rniga qo'yiladi. Yana bosing";return}
+    try{
+      await ghCheckPrivate();
+      const o=await ghPull();
+      S={tx:o.tx,limits:o.limits||{}};
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      render();toast("GitHub'dan tiklandi");
+    }catch(e){toast("Tiklanmadi: "+(e.message||e))}
+  }},"GitHub'dan tiklash");
+  const bOff=h("button",{class:"btn del",onclick:function(){
+    GH={token:"",repo:"",last:"",err:"",auto:true,privOk:false,isPublic:false};ghSave();render();toast("Ulanish o'chirildi");
+  }},"Ulanishni o'chirish");
+  const out=[h("div",{class:"h2"},"GitHub'ga avtomatik saqlash"),
+    h("div",{class:"note"},"Har yozuvdan keyin ma'lumot GitHub repongizdagi data.json fayliga saqlanadi. Repo ochiq (public) bo'lsa, yozuvlaringizni (sana, summa, kategoriya, izoh) havolani bilgan har kim o'qiy oladi. Shuning uchun izohga karta raqami, parol kabi narsalarni yozmang. Maxfiy (private) repo xavfsizroq. Token faqat shu telefonda turadi."),
+    repoI,tokI,bGo,h("div",{class:"note"},status),bPull];
+  if(linked)out.push(h("div",{style:"height:8px"}),bOff);
+  return out;
+}
+
 /* ---------- yordamchilar ---------- */
 function h(t,a,...k){
   const e=document.createElement(t);
@@ -135,6 +235,7 @@ function load(){
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S))}
   catch(e){toast("Saqlanmadi! Sozlamalardan zaxira nusxa oling")}
+  scheduleSync();
 }
 
 /* ---------- hisoblar ---------- */
@@ -322,7 +423,7 @@ function viewMore(){
     if(!askW){askW=true;bW.textContent="Hammasi o'chadi! Yana bosing";bW.classList.add("ask");return}
     S={tx:[],limits:{}};save();render();toast("Hammasi o'chirildi");
   }},"Hamma ma'lumotni o'chirish");
-  return [h("div",{class:"h2"},"Zaxira nusxa"),
+  return [...ghSection(),h("div",{class:"h2",style:"margin-top:22px"},"Qo'lda zaxira nusxa"),
     h("div",{class:"note"},"Ma'lumotlar shu telefondagi brauzerda saqlanadi. Brauzer ma'lumotini tozalasangiz yoki boshqa brauzerda ochsangiz, yo'qoladi. Shuning uchun tez-tez zaxira nusxa olib, Telegram «Saqlangan xabarlar»ga tashlab qo'ying."),
     h("button",{class:"btn",onclick:()=>{
       ta.value=JSON.stringify(S);
@@ -334,7 +435,7 @@ function viewMore(){
     h("div",{style:"height:8px"}),ta,
     h("div",{class:"h2",style:"margin-top:18px"},"Tiklash"),rest,bR,
     h("div",{style:"height:20px"}),bW,
-    h("div",{class:"note",style:"margin-top:16px"},"Ilovadek o'rnatish: Chrome ⋮ menyusi → «Bosh ekranga qo'shish».")];
+    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v4")];
 }
 
 function nav(){
@@ -357,6 +458,8 @@ function render(){
 }
 
 load();
+ghLoad();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 render();
 try{if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}
 </script>
