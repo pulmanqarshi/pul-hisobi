@@ -465,7 +465,7 @@ function viewMore(){
     h("div",{style:"height:8px"}),ta,
     h("div",{class:"h2",style:"margin-top:18px"},"Tiklash"),rest,bR,
     h("div",{style:"height:20px"}),bW,
-    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v8")];
+    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v9")];
 }
 
 
@@ -515,7 +515,7 @@ load();
 ghLoad();loadRates();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 render();
-try{if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}
+try{if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)(function(){var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener("controllerchange",function(){if(had)location.reload()});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){})})()}catch(e){}
 </script>
 </body>
 </html>
