@@ -102,6 +102,21 @@ textarea.inp{min-height:90px;font:12px/1.3 ui-monospace,monospace}
 .chip.on.in{background:#bbf7d0;color:#166534}
 .chip{transition:background .15s}
 .fab{box-shadow:0 8px 22px rgba(15,118,110,.45)}
+.sv{background:linear-gradient(135deg,#ecfdf5,#d1fae5);color:#065f46;border-radius:16px;padding:12px;margin-bottom:8px}
+@media (prefers-color-scheme:dark){.sv{background:#12351f;color:#bbf7d0}}
+.sv b{display:block;font-size:15px;margin-bottom:2px}
+.sv .bt{display:flex;gap:8px;margin-top:10px}
+.sv .bt button{flex:1;padding:10px;border-radius:12px;font-weight:700;background:#16a34a;color:#fff}
+.sv .bt button.g{background:rgba(0,0,0,.08);color:inherit;font-weight:600}
+.chart{display:flex;align-items:flex-end;gap:8px;height:130px;padding:6px 4px 0}
+.chart .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart .bars{display:flex;align-items:flex-end;gap:3px;width:100%;flex:1;justify-content:center}
+.chart .bars i{display:block;width:42%;border-radius:6px 6px 2px 2px;min-height:2px}
+.chart .bars i.in{background:#4ade80}.chart .bars i.out{background:#f87171}
+.chart small{font-size:11px;color:var(--mute)}
+.chart .c.cur small{color:var(--text);font-weight:700}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin:8px 4px 0}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 </style>
 </head>
 <body>
@@ -115,7 +130,7 @@ const CATS={
   in:[["Maosh","💼"],["Qo'shimcha daromad","💰"],["Boshqa kirim","➕"]]
 };
 const KEY="pulhisobi_v1";
-let S={tx:[],limits:{}};
+let S={tx:[],limits:{},sv:{pct:30,done:{}}};
 let view="ops";
 const _n=new Date();
 let ym={y:_n.getFullYear(),m:_n.getMonth()+1};
@@ -205,7 +220,7 @@ function ghSection(){
     try{
       await ghCheckPrivate();
       const o=await ghPull();
-      S={tx:o.tx,limits:o.limits||{}};
+      S=norm(o);
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
       render();toast("GitHub'dan tiklandi");
     }catch(e){toast("Tiklanmadi: "+(e.message||e))}
@@ -251,11 +266,15 @@ function toast(msg){
   setTimeout(()=>t.remove(),2800);
 }
 
+function norm(o){
+  const sv=o&&o.sv||{};
+  return {tx:o.tx||[],limits:o.limits||{},sv:{pct:sv.pct>0?sv.pct:30,done:sv.done||{}}};
+}
 /* ---------- saqlash ---------- */
 function load(){
   try{
     const r=localStorage.getItem(KEY);
-    if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.tx))S={tx:o.tx,limits:o.limits||{}}}
+    if(r){const o=JSON.parse(r);if(o&&Array.isArray(o.tx))S=norm(o)}
   }catch(e){}
 }
 function save(){
@@ -389,8 +408,54 @@ function warnings(list){
   return out;
 }
 
+
+function savePct(){return S.sv.pct||30}
+function pendingSave(){
+  const lim=new Date();lim.setDate(lim.getDate()-45);
+  const ls=lim.getFullYear()+"-"+pad(lim.getMonth()+1)+"-"+pad(lim.getDate());
+  return S.tx.filter(t=>t.type==="in"&&t.date>=ls&&!(t.id in S.sv.done)).sort((a,b)=>a.date<b.date?1:-1);
+}
+function saveBanners(){
+  return pendingSave().slice(0,3).map(t=>{
+    const a=Math.round(t.amt*savePct()/100);
+    return h("div",{class:"sv"},
+      h("b",null,"💰 "+t.cat+" +"+fmt(t.amt)+" so'm kirdi"),
+      h("span",null,savePct()+"% = "+fmt(a)+" so'mni omonatga qo'ying"),
+      h("div",{class:"bt"},
+        h("button",{onclick:()=>{S.sv.done[t.id]=a;save();render();toast("Barakali! "+fmt(a)+" so'm jamg'arildi")}},"Qo'ydim"),
+        h("button",{class:"g",onclick:()=>{S.sv.done[t.id]=0;save();render()}},"Bu safar yo'q")));
+  });
+}
+function savedTotal(){return Object.values(S.sv.done).reduce((a,b)=>a+(b||0),0)}
+function chart6(){
+  const mm=[];
+  for(let k=5;k>=0;k--){
+    let m=ym.m-k,y=ym.y;
+    while(m<1){m+=12;y--}
+    const pr=y+"-"+pad(m);
+    const r=sums(S.tx.filter(t=>t.date.startsWith(pr)));
+    mm.push({m:m,i:r.i,o:r.o,cur:k===0});
+  }
+  const mx=Math.max(1,...mm.map(x=>Math.max(x.i,x.o)));
+  return [h("div",{class:"h2"},"So'nggi 6 oy"),
+    h("div",{class:"blk"},
+      h("div",{class:"chart"},mm.map(x=>h("div",{class:"c"+(x.cur?" cur":"")},
+        h("div",{class:"bars"},
+          h("i",{class:"in",style:"height:"+(x.i/mx*100)+"%",title:fmt(x.i)}),
+          h("i",{class:"out",style:"height:"+(x.o/mx*100)+"%",title:fmt(x.o)})),
+        h("small",null,MONTHS[x.m-1].slice(0,3))))),
+      h("div",{class:"leg"},h("span",null,h("i",{style:"background:#4ade80"}),"Kirim"),h("span",null,h("i",{style:"background:#f87171"}),"Chiqim")))];
+}
+function askPct(){
+  openSheet(close=>{
+    const inp=h("input",{class:"inp big",type:"text",inputmode:"decimal",autocomplete:"off"});
+    inp.value=String(savePct());
+    return [h("h3",null,"Omonatga necha foiz?"),inp,h("div",{class:"hint"},"Har kirimdan shuncha foiz omonatga qo'yish eslatiladi"),
+      h("button",{class:"btn",onclick:()=>{const v=parseAmt(inp.value);if(v>0&&v<=100){S.sv.pct=v;save();render();close()}else toast("1 dan 100 gacha yozing")}},"Saqlash")];
+  });
+}
 function viewOps(list){
-  const w=warnings(list);
+  const w=[...saveBanners(),...warnings(list)];
   if(!list.length){
     return [...w,h("div",{class:"empty"},h("div",{class:"big"},"🪙"),"Bu oyda yozuv yo'q.",h("br"),"Pastdagi + tugmasi bilan kirim yoki chiqimni qo'shing.")];
   }
@@ -415,12 +480,17 @@ function viewCats(list){
   const sp=spentByCat(list);
   const total=Object.values(sp).reduce((a,b)=>a+b,0);
   const names=Object.keys(sp).sort((a,b)=>sp[b]-sp[a]);
-  if(!names.length)return [h("div",{class:"empty"},h("div",{class:"big"},"📊"),"Bu oyda chiqim yo'q.")];
-  return [h("div",{class:"h2"},"Chiqimlar kategoriya bo'yicha"),
-    ...names.map(n=>h("div",{class:"blk"},
+  const out=[...chart6()];
+  out.push(h("button",{class:"blk",onclick:askPct},
+    h("div",{class:"top"},h("b",null,"🐖 Omonatga jamg'arildi"),h("b",{style:"color:var(--in)"},fmt(savedTotal())+" so'm")),
+    h("div",{class:"top",style:"margin-top:4px"},h("span",{class:"s"},"Har kirimdan "+savePct()+"% (o'zgartirish uchun bosing)"),h("span",{class:"s"}))));
+  if(!names.length){out.push(h("div",{class:"empty"},"Bu oyda chiqim yo'q."));return out}
+  out.push(h("div",{class:"h2"},"Chiqimlar kategoriya bo'yicha"));
+  names.forEach(n=>out.push(h("div",{class:"blk"},
       h("div",{class:"top"},h("b",null,catIcon("out",n)+" "+n),h("b",null,fmt(sp[n])+" so'm")),
       h("div",{class:"bar"},h("i",{style:"width:"+Math.max(2,Math.round(sp[n]/total*100))+"%"})),
-      h("div",{class:"top",style:"margin-top:6px"},h("span",{class:"s"},Math.round(sp[n]/total*100)+"% chiqimdan"),h("span",{class:"s"}))))];
+      h("div",{class:"top",style:"margin-top:6px"},h("span",{class:"s"},Math.round(sp[n]/total*100)+"% chiqimdan"),h("span",{class:"s"})))));
+  return out;
 }
 
 function viewBudget(list){
@@ -447,11 +517,11 @@ function viewMore(){
     try{o=JSON.parse(rest.value)}catch(e){toast("Matn noto'g'ri");return}
     if(!o||!Array.isArray(o.tx)){toast("Bu zaxira nusxa emas");return}
     if(!askR){askR=true;bR.textContent="Hozirgilar o'rniga qo'yiladi. Yana bosing";bR.classList.add("ask");return}
-    S={tx:o.tx,limits:o.limits||{}};save();render();toast("Tiklandi");
+    S=norm(o);save();render();toast("Tiklandi");
   }},"Tiklash");
   const bW=h("button",{class:"btn del",onclick:()=>{
     if(!askW){askW=true;bW.textContent="Hammasi o'chadi! Yana bosing";bW.classList.add("ask");return}
-    S={tx:[],limits:{}};save();render();toast("Hammasi o'chirildi");
+    S=norm({tx:[]});save();render();toast("Hammasi o'chirildi");
   }},"Hamma ma'lumotni o'chirish");
   return [...ghSection(),h("div",{class:"h2",style:"margin-top:22px"},"Qo'lda zaxira nusxa"),
     h("div",{class:"note"},"Ma'lumotlar shu telefondagi brauzerda saqlanadi. Brauzer ma'lumotini tozalasangiz yoki boshqa brauzerda ochsangiz, yo'qoladi. Shuning uchun tez-tez zaxira nusxa olib, Telegram «Saqlangan xabarlar»ga tashlab qo'ying."),
@@ -465,7 +535,7 @@ function viewMore(){
     h("div",{style:"height:8px"}),ta,
     h("div",{class:"h2",style:"margin-top:18px"},"Tiklash"),rest,bR,
     h("div",{style:"height:20px"}),bW,
-    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v9")];
+    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v10")];
 }
 
 
