@@ -117,6 +117,18 @@ textarea.inp{min-height:90px;font:12px/1.3 ui-monospace,monospace}
 .chart .c.cur small{color:var(--text);font-weight:700}
 .leg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin:8px 4px 0}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.pb{background:#fef3c7;color:#92400e;border-radius:16px;padding:12px;margin-bottom:8px}
+.pb.late{background:#fee2e2;color:#991b1b}
+@media (prefers-color-scheme:dark){.pb{background:#3b2f0a;color:#fde68a}.pb.late{background:#3d1618;color:#fca5a5}}
+.pb b{display:block;font-size:15px;margin-bottom:2px}
+.pb .bt{display:flex;gap:8px;margin-top:10px}
+.pb .bt button{flex:1;padding:10px;border-radius:12px;font-weight:700;background:#d97706;color:#fff}
+.pb.late .bt button{background:#dc2626}
+.pb .bt button.g{background:rgba(0,0,0,.08);color:inherit;font-weight:600}
+.sel{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;margin-top:8px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:var(--outbg);color:var(--outtx);margin-left:6px}
+.tag.ok{background:var(--inbg);color:var(--intx)}
+.nav button{font-size:11px}
 </style>
 </head>
 <body>
@@ -130,7 +142,7 @@ const CATS={
   in:[["Maosh","💼"],["Qo'shimcha daromad","💰"],["Boshqa kirim","➕"]]
 };
 const KEY="pulhisobi_v1";
-let S={tx:[],limits:{},sv:{pct:30,done:{}}};
+let S={tx:[],limits:{},pay:[],sv:{pct:30,done:{}}};
 let view="ops";
 const _n=new Date();
 let ym={y:_n.getFullYear(),m:_n.getMonth()+1};
@@ -268,7 +280,7 @@ function toast(msg){
 
 function norm(o){
   const sv=o&&o.sv||{};
-  return {tx:o.tx||[],limits:o.limits||{},sv:{pct:sv.pct>0?sv.pct:30,done:sv.done||{}}};
+  return {tx:o.tx||[],limits:o.limits||{},pay:o.pay||[],sv:{pct:sv.pct>0?sv.pct:30,done:sv.done||{}}};
 }
 /* ---------- saqlash ---------- */
 function load(){
@@ -372,7 +384,7 @@ function askNumber(title,initial,cb){
 
 /* ---------- ko'rinishlar ---------- */
 function header(list,mode){
-  if(mode==="title")return h("div",{class:"head slim"},h("div",{class:"t big",style:"text-transform:none"},view==="bank"?"Banklar":"Sozlama"));
+  if(mode==="title")return h("div",{class:"head slim"},h("div",{class:"t big",style:"text-transform:none"},view==="bank"?"Banklar":view==="pay"?"To'lovlar":"Sozlama"));
   const s=sums(list);
   const all=sums(S.tx);
   const bal=s.i-s.o;
@@ -455,7 +467,7 @@ function askPct(){
   });
 }
 function viewOps(list){
-  const w=[...saveBanners(),...warnings(list)];
+  const w=[...payBanners(),...saveBanners(),...warnings(list)];
   if(!list.length){
     return [...w,h("div",{class:"empty"},h("div",{class:"big"},"🪙"),"Bu oyda yozuv yo'q.",h("br"),"Pastdagi + tugmasi bilan kirim yoki chiqimni qo'shing.")];
   }
@@ -535,7 +547,7 @@ function viewMore(){
     h("div",{style:"height:8px"}),ta,
     h("div",{class:"h2",style:"margin-top:18px"},"Tiklash"),rest,bR,
     h("div",{style:"height:20px"}),bW,
-    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v10")];
+    h("div",{class:"note",style:"margin-top:16px"},"Ilova versiyasi: v11")];
 }
 
 
@@ -562,8 +574,146 @@ function viewBank(){
   out.push(h("div",{class:"note"},"Omonat ma'lumoti: "+dp.updated+" holatiga ("+dp.source+"). Kurslar: "+u.source+". Bankka borishdan oldin aniqlab oling."));
   return out;
 }
+
+/* ---------- To'lovlar ---------- */
+function dim(y,m){return new Date(y,m,0).getDate()}
+function pkey(y,m){return y+"-"+pad(m)}
+function dueOf(p,y,m){return new Date(y,m-1,Math.min(p.day,dim(y,m)))}
+function dstr(d){return pad(d.getDate())+"."+pad(d.getMonth()+1)}
+function payList(){
+  const n=new Date();n.setHours(0,0,0,0);
+  const out=[];
+  S.pay.forEach(p=>{
+    for(let o=-1;o<=1;o++){
+      let y=n.getFullYear(),m=n.getMonth()+1+o;
+      if(m<1){m=12;y--}
+      if(m>12){m=1;y++}
+      const k=pkey(y,m);
+      if(k<(p.from||"0000-00"))continue;
+      if(p.paid&&k in p.paid)continue;
+      const due=dueOf(p,y,m);
+      const diff=Math.round((due-n)/864e5);
+      if(o<0&&diff>=0)continue;
+      out.push({p:p,key:k,due:due,diff:diff});
+      break;
+    }
+  });
+  return out.sort((a,b)=>a.diff-b.diff);
+}
+function diffText(x){
+  if(x.diff<0)return Math.abs(x.diff)+" kun kechikdi";
+  if(x.diff===0)return "Bugun to'lov kuni";
+  if(x.diff===1)return "Ertaga ("+dstr(x.due)+")";
+  return x.diff+" kundan keyin ("+dstr(x.due)+")";
+}
+function markPaid(x,real){
+  const p=x.p;
+  if(!p.paid)p.paid={};
+  if(real){
+    const ts=Date.now();
+    const id=ts.toString(36)+Math.random().toString(36).slice(2,6);
+    S.tx.push({id:id,ts:ts,type:"out",amt:p.amt,cat:p.cat,date:today(),note:p.name});
+    p.paid[x.key]=id;
+  }else p.paid[x.key]=0;
+  save();render();
+  if(real)toast("Chiqim yozildi: "+p.name);
+}
+function payBanners(){
+  return payList().filter(x=>x.diff<=x.p.rem).slice(0,4).map(x=>
+    h("div",{class:"pb"+(x.diff<0?" late":"")},
+      h("b",null,"💳 "+x.p.name+" — "+fmt(x.p.amt)+" so'm"),
+      h("span",null,diffText(x)),
+      h("div",{class:"bt"},
+        h("button",{onclick:()=>markPaid(x,true)},"To'ladim"),
+        h("button",{class:"g",onclick:()=>markPaid(x,false)},"Bu oy yo'q"))));
+}
+function openPay(p){
+  const d=p?{...p}:{name:"",amt:"",day:1,rem:1,cat:"Kommunal"};
+  let cat=d.cat,askDel=false;
+  openSheet(close=>{
+    const name=h("input",{class:"inp",type:"text",placeholder:"Nomi (masalan: Kommunal, Internet)",maxlength:"40"});name.value=d.name;
+    const amt=h("input",{class:"inp big",type:"text",inputmode:"decimal",placeholder:"0",autocomplete:"off"});
+    amt.value=d.amt?String(d.amt):"";
+    const prev=h("div",{class:"hint"});
+    const upd=()=>{const v=parseAmt(amt.value);prev.textContent=v?fmt(v)+" so'm":""};
+    amt.oninput=upd;upd();
+    const day=h("select",{class:"sel"});
+    for(let i=1;i<=31;i++){const o=h("option",{value:String(i)},"Har oyning "+i+"-kuni");if(i===d.day)o.selected=true;day.append(o)}
+    const rem=h("select",{class:"sel"});
+    [[0,"Faqat o'sha kuni eslatsin"],[1,"1 kun oldin eslatsin"],[2,"2 kun oldin eslatsin"],[3,"3 kun oldin eslatsin"],[5,"5 kun oldin eslatsin"],[7,"7 kun oldin eslatsin"]].forEach(r=>{const o=h("option",{value:String(r[0])},r[1]);if(r[0]===d.rem)o.selected=true;rem.append(o)});
+    const chips=h("div",{class:"chips"});
+    function draw(){chips.replaceChildren(...CATS.out.map(c=>h("button",{class:"chip"+(cat===c[0]?" on":""),onclick:()=>{cat=c[0];draw()}},c[1]+" "+c[0])))}
+    draw();
+    const sv=h("button",{class:"btn",onclick:()=>{
+      const v=parseAmt(amt.value),nm=name.value.trim();
+      if(!nm){toast("Nomini yozing");return}
+      if(!(v>0)){toast("Summani yozing");return}
+      const o={name:nm,amt:v,day:+day.value,rem:+rem.value,cat:cat};
+      if(p){const x=S.pay.find(q=>q.id===p.id);if(x)Object.assign(x,o)}
+      else{const n=new Date();S.pay.push(Object.assign({id:Date.now().toString(36),from:pkey(n.getFullYear(),n.getMonth()+1),paid:{}},o))}
+      save();close();render();
+    }},"Saqlash");
+    const calBtn=p?h("button",{class:"btn",style:"background:#0f766e;margin-top:8px",onclick:()=>{downloadIcs([p],"tolov.ics");toast("Fayl yuklandi. Uni oching")}},"📅 Taqvimga"):null;
+    const items=[h("h3",null,p?"To'lovni tahrirlash":"Yangi to'lov"),name,h("div",{class:"amtbox",style:"margin-top:8px"},amt,h("span",{class:"cur"},"so'm")),prev,day,rem,h("div",{class:"hint",style:"margin-top:10px"},"To'lagach qaysi kategoriyaga yozilsin:"),chips,sv];
+    if(calBtn)items.push(calBtn);
+    if(p){
+      const del=h("button",{class:"btn del",onclick:()=>{
+        if(!askDel){askDel=true;del.textContent="Aniq o'chirilsinmi? Yana bosing";del.classList.add("ask");return}
+        S.pay=S.pay.filter(q=>q.id!==p.id);save();close();render();
+      }},"O'chirish");
+      items.push(del);
+    }
+    return items;
+  });
+}
+function icsEsc(t){return String(t).replace(/\\/g,"\\\\").replace(/;/g,"\;").replace(/,/g,"\\,").replace(/\n/g," ")}
+function icsEvent(p){
+  const n=new Date();n.setHours(0,0,0,0);
+  let y=n.getFullYear(),m=n.getMonth()+1,d=dueOf(p,y,m);
+  if(d<n){m++;if(m>12){m=1;y++}d=dueOf(p,y,m)}
+  const ds=d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+  const st=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  const L=["BEGIN:VEVENT","UID:"+p.id+"@pul-hisobi","DTSTAMP:"+st,"DTSTART:"+ds+"T090000","DTEND:"+ds+"T093000",
+    "RRULE:FREQ=MONTHLY;BYMONTHDAY="+(p.day>28?"-1":p.day),
+    "SUMMARY:"+icsEsc("💳 To'lov: "+p.name+" — "+fmt(p.amt)+" so'm"),
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(p.name),"TRIGGER:PT0S","END:VALARM"];
+  if(p.rem>0)L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsEsc(p.name+" — "+p.rem+" kundan keyin"),"TRIGGER:-P"+p.rem+"D","END:VALARM");
+  L.push("END:VEVENT");
+  return L.join("\r\n");
+}
+function downloadIcs(list,fname){
+  const txt="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Pul hisobi//UZ\r\nCALSCALE:GREGORIAN\r\n"+list.map(icsEvent).join("\r\n")+"\r\nEND:VCALENDAR\r\n";
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([txt],{type:"text/calendar"}));
+  a.download=fname;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+function viewPay(){
+  const out=[];
+  const dl=payList();
+  const total=S.pay.reduce((a,p)=>a+p.amt,0);
+  out.push(h("div",{class:"blk"},h("small",{style:"color:var(--mute)"},"Oylik majburiy to'lovlar jami"),h("div",{style:"font-size:24px;font-weight:700"},fmt(total)+" so'm")));
+  if(!S.pay.length)out.push(h("div",{class:"empty"},h("div",{class:"big"},"💳"),"Hali to'lov qo'shilmagan.",h("br"),"Kommunal, internet, kredit kabi har oy to'lanadigan narsalarni qo'shing."));
+  S.pay.slice().sort((a,b)=>a.day-b.day).forEach(p=>{
+    const x=dl.find(q=>q.p===p);
+    let st="🟢 To'langan";
+    if(x)st=x.diff<0?"🔴 Kechikdi":x.diff<=x.p.rem?"🟡 Yaqinlashdi":"🟢 Keyingisi "+dstr(x.due);
+    out.push(h("div",{class:"row",onclick:()=>openPay(p)},
+      h("div",{class:"ic out"},"💳"),
+      h("div",{class:"rt"},h("b",null,p.name),h("span",null,st+" · "+p.day+"-kuni")),
+      h("div",{class:"am out"},fmt(p.amt))));
+  });
+  out.push(h("button",{class:"btn",style:"margin-top:12px",onclick:()=>openPay(null)},"+ Yangi to'lov"));
+  if(S.pay.length){
+    out.push(h("div",{class:"h2",style:"margin-top:18px"},"📅 Telefon eslatmasi"));
+    out.push(h("button",{class:"btn",style:"background:#0f766e",onclick:()=>{downloadIcs(S.pay,"tolovlar.ics");toast("Fayl yuklandi. Uni oching va Taqvimga qo'shing")}},"Hammasini telefon taqvimiga qo'shish"));
+    out.push(h("div",{class:"note"},"Ilova yopiq bo'lsa ham telefon o'zi eslatadi: to'lov kunida soat 9:00 da (va oldindan kunlarda) Taqvim bildirishnoma yuboradi. Tugma faylni yuklaydi, uni bosib «Google Taqvim» ni tanlang. Har bir to'lovni alohida qo'shish uchun uni ochib «Taqvimga» tugmasini bosing."));
+  }
+  out.push(h("div",{class:"note"},"Ilovani ochganingizda yaqinlashgan to'lovlar «Yozuvlar» sahifasi tepasida sariq kartochka bo'lib chiqadi. «To'ladim» bosilsa, chiqim avtomatik yoziladi."));
+  return out;
+}
 function nav(){
-  const tabs=[["ops","🧾","Yozuvlar"],["cats","📊","Kategoriya"],["bud","🎯","Limit"],["bank","🏦","Banklar"],["more","⚙️","Sozlama"]];
+  const tabs=[["ops","🧾","Yozuvlar"],["cats","📊","Tahlil"],["bud","🎯","Limit"],["pay","💳","To'lovlar"],["bank","🏦","Banklar"],["more","⚙️","Sozlama"]];
   return h("div",{class:"nav"},h("div",null,tabs.map(t=>h("button",{class:view===t[0]?"on":"",onclick:()=>{view=t[0];render();window.scrollTo(0,0)}},h("span",null,t[1]),t[2]))));
 }
 
@@ -574,8 +724,9 @@ function render(){
   else if(view==="cats")body=viewCats(list);
   else if(view==="bud")body=viewBudget(list);
   else if(view==="bank")body=viewBank();
+  else if(view==="pay")body=viewPay();
   else body=viewMore();
-  const mode=(view==="more"||view==="bank")?"title":(view==="bud"?"nav":"full");
+  const mode=(view==="more"||view==="bank"||view==="pay")?"title":(view==="bud"?"nav":"full");
   const nodes=[header(list,mode),h("div",{class:"main"},body),nav()];
   if(view==="ops"||view==="cats")nodes.push(h("button",{class:"fab",onclick:()=>openTx(null),"aria-label":"Yangi yozuv qo'shish"},"+"));
   document.getElementById("app").replaceChildren(...nodes);
