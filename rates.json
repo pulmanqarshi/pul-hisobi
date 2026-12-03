@@ -1,14 +1,59 @@
 {
-  "updated": "2026-12-01 17:30",
+  "updated": "2026-12-03 09:37",
   "usd": {
-    "cbu": 12029.22,
-    "buy": [["Universal bank", 12015], ["O'zbekiston Milliy banki", 12010], ["Asaka bank", 12010]],
-    "sell": [["Asia Alliance Bank", 12030], ["Octobank", 12030], ["Anor bank", 12040]],
+    "cbu": 12021.82,
+    "buy": [
+      [
+        "Universal Bank",
+        12010
+      ],
+      [
+        "Asia Alliance Bank",
+        12005
+      ],
+      [
+        "O'Zbekiston Milliy Banki",
+        12000
+      ]
+    ],
+    "sell": [
+      [
+        "(Sobiq Ravnaq-Bank)",
+        12030
+      ],
+      [
+        "Xalq Banki",
+        12040
+      ],
+      [
+        "Anor Bank",
+        12040
+      ]
+    ],
     "source": "goldenpages.uz"
   },
   "deposits": {
     "updated": "2026-08-20",
-    "items": [["Tayanchbank", 23, "100 ming", "24 oy"], ["AVO Bank", 20.5, "1 ming", "12 oy"], ["Hayot Bank", 20, "1 mln", "13 oy"]],
+    "items": [
+      [
+        "Tayanchbank",
+        23,
+        "100 ming",
+        "24 oy"
+      ],
+      [
+        "AVO Bank",
+        20.5,
+        "1 ming",
+        "12 oy"
+      ],
+      [
+        "Hayot Bank",
+        20,
+        "1 mln",
+        "13 oy"
+      ]
+    ],
     "source": "spot.uz"
   }
 }
