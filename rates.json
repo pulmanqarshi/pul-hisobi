@@ -1,33 +1,33 @@
 {
-  "updated": "2026-12-03 09:37",
+  "updated": "2026-12-04 10:44",
   "usd": {
-    "cbu": 12021.82,
+    "cbu": 12057.03,
     "buy": [
       [
-        "Universal Bank",
-        12010
+        "Asaka Bank",
+        12040
       ],
       [
-        "Asia Alliance Bank",
-        12005
+        "Infinbank",
+        12040
       ],
       [
         "O'Zbekiston Milliy Banki",
-        12000
+        12030
       ]
     ],
     "sell": [
       [
-        "(Sobiq Ravnaq-Bank)",
-        12030
+        "Hayot Bank",
+        12070
       ],
       [
         "Xalq Banki",
-        12040
+        12080
       ],
       [
-        "Anor Bank",
-        12040
+        "Aloqabank",
+        12080
       ]
     ],
     "source": "goldenpages.uz"
