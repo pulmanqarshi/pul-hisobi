@@ -1,25 +1,25 @@
 {
-  "updated": "2026-12-04 10:44",
+  "updated": "2026-12-05 19:00",
   "usd": {
     "cbu": 12057.03,
     "buy": [
+      [
+        "Asia Alliance Bank",
+        12050
+      ],
       [
         "Asaka Bank",
         12040
       ],
       [
-        "Infinbank",
+        "(Sobiq Qqb)",
         12040
-      ],
-      [
-        "O'Zbekiston Milliy Banki",
-        12030
       ]
     ],
     "sell": [
       [
-        "Hayot Bank",
-        12070
+        "Tenge Bank",
+        12060
       ],
       [
         "Xalq Banki",
