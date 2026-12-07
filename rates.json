@@ -1,33 +1,33 @@
 {
-  "updated": "2026-12-06 19:12",
+  "updated": "2026-12-07 21:40",
   "usd": {
-    "cbu": 12057.03,
+    "cbu": 12084.47,
     "buy": [
       [
-        "Asia Alliance Bank",
-        12050
-      ],
-      [
-        "Asaka Bank",
-        12040
+        "Kapitalbank",
+        12070
       ],
       [
         "(Sobiq Qqb)",
-        12040
+        12060
+      ],
+      [
+        "Infinbank",
+        12060
       ]
     ],
     "sell": [
       [
-        "Tenge Bank",
-        12060
+        "Asia Alliance Bank",
+        12100
       ],
       [
-        "Xalq Banki",
-        12080
+        "Davr Bank",
+        12100
       ],
       [
-        "Aloqabank",
-        12080
+        "Infinbank",
+        12110
       ]
     ],
     "source": "goldenpages.uz"
