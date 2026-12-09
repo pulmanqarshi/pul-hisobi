@@ -1,33 +1,33 @@
 {
-  "updated": "2026-12-08 21:14",
+  "updated": "2026-12-09 23:43",
   "usd": {
-    "cbu": 12084.47,
+    "cbu": 12101.96,
     "buy": [
       [
-        "Kapitalbank",
-        12070
-      ],
-      [
-        "(Sobiq Qqb)",
-        12060
-      ],
-      [
         "Infinbank",
-        12060
+        12090
+      ],
+      [
+        "Saderat Bank",
+        12090
+      ],
+      [
+        "Anor Bank",
+        12090
       ]
     ],
     "sell": [
       [
         "Asia Alliance Bank",
-        12100
+        12120
       ],
       [
-        "Davr Bank",
-        12100
+        "Xalq Banki",
+        12130
       ],
       [
-        "Infinbank",
-        12110
+        "Asaka Bank",
+        12130
       ]
     ],
     "source": "goldenpages.uz"
