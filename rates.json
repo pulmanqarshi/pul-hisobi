@@ -1,18 +1,18 @@
 {
-  "updated": "2026-12-14 00:43",
+  "updated": "2026-12-15 02:59",
   "usd": {
-    "cbu": 12172.12,
+    "cbu": 12185.77,
     "buy": [
       [
-        "Infinbank",
-        12160
+        "Anor Bank",
+        12165
       ],
       [
         "Asaka Bank",
-        12150
+        12160
       ],
       [
-        "(Sobiq Qqb)",
+        "Trastbank",
         12150
       ]
     ],
@@ -22,12 +22,12 @@
         12205
       ],
       [
-        "Apex Bank",
-        12205
+        "Kapitalbank",
+        12215
       ],
       [
-        "Ipak Yo'Li Bank",
-        12210
+        "Apex Bank",
+        12215
       ]
     ],
     "source": "goldenpages.uz"
