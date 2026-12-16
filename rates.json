@@ -1,33 +1,33 @@
 {
-  "updated": "2026-12-15 02:59",
+  "updated": "2026-12-16 05:55",
   "usd": {
-    "cbu": 12185.77,
+    "cbu": 12198.58,
     "buy": [
       [
-        "Anor Bank",
-        12165
+        "Asia Alliance Bank",
+        12185
       ],
       [
-        "Asaka Bank",
-        12160
+        "Apex Bank",
+        12180
       ],
       [
-        "Trastbank",
-        12150
+        "O'Zbekiston Milliy Banki",
+        12170
       ]
     ],
     "sell": [
       [
-        "Asia Alliance Bank",
-        12205
+        "Anor Bank",
+        12215
       ],
       [
         "Kapitalbank",
-        12215
+        12220
       ],
       [
-        "Apex Bank",
-        12215
+        "Hayot Bank",
+        12220
       ]
     ],
     "source": "goldenpages.uz"
