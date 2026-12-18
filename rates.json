@@ -1,33 +1,33 @@
 {
-  "updated": "2026-12-17 16:27",
+  "updated": "2026-12-18 15:56",
   "usd": {
-    "cbu": 12212.25,
+    "cbu": 12168.34,
     "buy": [
       [
+        "O'Zbekiston Milliy Banki",
+        12130
+      ],
+      [
+        "Orient Finans Bank",
+        12130
+      ],
+      [
         "Asia Alliance Bank",
-        12170
-      ],
-      [
-        "Saderat Bank",
-        12170
-      ],
-      [
-        "Trastbank",
-        12160
+        12125
       ]
     ],
     "sell": [
       [
-        "Asia Alliance Bank",
-        12215
-      ],
-      [
-        "Infinbank",
-        12215
+        "Tenge Bank",
+        12170
       ],
       [
         "Kapitalbank",
-        12220
+        12180
+      ],
+      [
+        "Xalq Banki",
+        12180
       ]
     ],
     "source": "goldenpages.uz"
