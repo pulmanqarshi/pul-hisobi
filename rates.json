@@ -1,29 +1,29 @@
 {
-  "updated": "2026-12-22 17:26",
+  "updated": "2026-12-23 16:59",
   "usd": {
-    "cbu": 12071.14,
+    "cbu": 12058.04,
     "buy": [
       [
         "Asia Alliance Bank",
-        12030
+        12055
       ],
       [
-        "Infinbank",
-        12030
+        "Tenge Bank",
+        12050
       ],
       [
-        "O'Zbekiston Milliy Banki",
-        12020
+        "Asaka Bank",
+        12040
       ]
     ],
     "sell": [
       [
         "Xalq Banki",
-        12075
+        12070
       ],
       [
-        "Tenge Bank",
-        12075
+        "Davr Bank",
+        12070
       ],
       [
         "Kapitalbank",
