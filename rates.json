@@ -1,33 +1,33 @@
 {
-  "updated": "2026-12-28 18:55",
+  "updated": "2026-12-29 18:19",
   "usd": {
-    "cbu": 12186.46,
+    "cbu": 12253.71,
     "buy": [
       [
+        "Apex Bank",
+        12270
+      ],
+      [
         "Asia Alliance Bank",
-        12200
+        12260
       ],
       [
         "Infinbank",
-        12190
-      ],
-      [
-        "Ziraatbank Uzbekistan",
-        12180
+        12250
       ]
     ],
     "sell": [
       [
+        "Asaka Bank",
+        12300
+      ],
+      [
+        "Anor Bank",
+        12300
+      ],
+      [
         "Mikrokreditbank",
-        12220
-      ],
-      [
-        "O'Zbekiston Milliy Banki",
-        12240
-      ],
-      [
-        "Madad Invest Bank",
-        12240
+        12310
       ]
     ],
     "source": "goldenpages.uz"
