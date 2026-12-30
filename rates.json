@@ -1,32 +1,32 @@
 {
-  "updated": "2026-12-29 18:19",
+  "updated": "2026-12-30 17:34",
   "usd": {
-    "cbu": 12253.71,
+    "cbu": 12301.66,
     "buy": [
       [
-        "Apex Bank",
+        "O'Zbekiston Milliy Banki",
         12270
       ],
       [
-        "Asia Alliance Bank",
-        12260
+        "Sanoat Qurilish Bank",
+        12270
       ],
       [
-        "Infinbank",
-        12250
+        "Asaka Bank",
+        12270
       ]
     ],
     "sell": [
       [
-        "Asaka Bank",
-        12300
-      ],
-      [
-        "Anor Bank",
-        12300
+        "Asia Alliance Bank",
+        12305
       ],
       [
         "Mikrokreditbank",
+        12305
+      ],
+      [
+        "Madad Invest Bank",
         12310
       ]
     ],
